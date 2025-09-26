@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - FarmAI Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-green-50 via-blue-50 to-emerald-50 min-h-screen flex items-center justify-center">
+
+    <div class="bg-white p-8 sm:p-12 rounded-2xl shadow-2xl w-full max-w-md">
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center space-x-3 mb-4">
+                <div class="w-10 h-10 bg-green-600 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-seedling text-white text-lg"></i>
+                </div>
+                <span class="text-2xl font-bold text-gray-900">FarmAI Assistant</span>
+            </div>
+            <h2 id="form-title" class="text-3xl font-bold text-gray-800">Welcome Back</h2>
+            <p class="text-gray-500 mt-2">Login to access your personalized dashboard.</p>
+        </div>
+
+        <div id="error-message" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-6" role="alert">
+            <span class="block sm:inline"></span>
+        </div>
+
+        <form id="login-form">
+            <div class="mb-5">
+                <label for="login-email" class="block mb-2 text-sm font-medium text-gray-700">Email</label>
+                <input type="email" id="login-email" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-500 focus:border-green-500 block w-full p-3" placeholder="you@example.com" required>
+            </div>
+            <div class="mb-6">
+                <label for="login-password" class="block mb-2 text-sm font-medium text-gray-700">Password</label>
+                <input type="password" id="login-password" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-500 focus:border-green-500 block w-full p-3" required>
+            </div>
+            <button type="submit" class="w-full text-white bg-green-600 hover:bg-green-700 focus:ring-4 focus:outline-none focus:ring-green-300 font-medium rounded-lg text-lg px-5 py-3 text-center transition-colors">
+                Login
+            </button>
+        </form>
+
+        <form id="register-form" class="hidden">
+            <div class="mb-5">
+                <label for="register-name" class="block mb-2 text-sm font-medium text-gray-700">Full Name</label>
+                <input type="text" id="register-name" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-500 focus:border-green-500 block w-full p-3" placeholder="John Doe" required>
+            </div>
+            <div class="mb-5">
+                <label for="register-email" class="block mb-2 text-sm font-medium text-gray-700">Email</label>
+                <input type="email" id="register-email" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-500 focus:border-green-500 block w-full p-3" placeholder="you@example.com" required>
+            </div>
+            <div class="mb-6">
+                <label for="register-password" class="block mb-2 text-sm font-medium text-gray-700">Password</label>
+                <input type="password" id="register-password" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-green-500 focus:border-green-500 block w-full p-3" required>
+            </div>
+            <button type="submit" class="w-full text-white bg-green-600 hover:bg-green-700 focus:ring-4 focus:outline-none focus:ring-green-300 font-medium rounded-lg text-lg px-5 py-3 text-center transition-colors">
+                Create Account
+            </button>
+        </form>
+        
+        <p class="text-sm text-center text-gray-500 mt-6">
+            <span id="toggle-text">Don't have an account?</span>
+            <a href="#" id="toggle-link" class="font-medium text-green-600 hover:underline">Sign up</a>
+        </p>
+    </div>
+
+    <script>
+        const loginForm = document.getElementById('login-form');
+        const registerForm = document.getElementById('register-form');
+        const toggleLink = document.getElementById('toggle-link');
+        const formTitle = document.getElementById('form-title');
+        const toggleText = document.getElementById('toggle-text');
+        const errorMessageDiv = document.getElementById('error-message');
+        
+        const API_URL = 'http://localhost:3000/api';
+
+        // Toggle between login and register forms
+        toggleLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            loginForm.classList.toggle('hidden');
+            registerForm.classList.toggle('hidden');
+            
+            if (registerForm.classList.contains('hidden')) {
+                formTitle.textContent = 'Welcome Back';
+                toggleText.textContent = "Don't have an account?";
+                toggleLink.textContent = 'Sign up';
+            } else {
+                formTitle.textContent = 'Create an Account';
+                toggleText.textContent = 'Already have an account?';
+                toggleLink.textContent = 'Login';
+            }
+        });
+
+        // Handle Login
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            try {
+                const res = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password }),
+                });
+
+                const data = await res.json();
+                
+                if (!res.ok) {
+                    throw new Error(data.message || 'Login failed');
+                }
+                
+                // --- PERSONALIZATION ---
+                // Store user info and token to use in other pages
+                localStorage.setItem('userInfo', JSON.stringify(data));
+                
+                // Redirect to a new personalized dashboard page (which you would create)
+                alert('Login Successful! Redirecting to dashboard...');
+                // window.location.href = 'dashboard.html'; // Create this page next
+                
+            } catch (error) {
+                showError(error.message);
+            }
+        });
+
+        // Handle Registration
+        registerForm.addEventListener('submit', async (e) => {
+             e.preventDefault();
+            const name = document.getElementById('register-name').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+
+            try {
+                const res = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password }),
+                });
+
+                const data = await res.json();
+                
+                if (!res.ok) {
+                    throw new Error(data.message || 'Registration failed');
+                }
+
+                localStorage.setItem('userInfo', JSON.stringify(data));
+                alert('Registration Successful! Redirecting to dashboard...');
+                // window.location.href = 'dashboard.html';
+                
+            } catch (error) {
+                showError(error.message);
+            }
+        });
+
+        function showError(message) {
+            errorMessageDiv.querySelector('span').textContent = message;
+            errorMessageDiv.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
